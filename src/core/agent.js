@@ -12,6 +12,8 @@ export class AgentError extends Error {
 }
 
 export class BridgeAgent {
+  /** @type {any} */ platform; /** @type {any} */ storage; /** @type {any} */ fetch; /** @type {any} */ WebSocket;
+  /** @type {string} */ browser; /** @type {string} */ version; /** @type {any} */ setTimeout; /** @type {any} */ clearTimeout; /** @type {any} */ onStatus;
   /**
    * @param {{ platform: object, storage: {get(k):Promise<any>, set(k,v):Promise<void>}, fetch: typeof fetch,
    *   WebSocket: typeof WebSocket, browser: 'chromium'|'firefox', version?: string, setTimeout?: Function, clearTimeout?: Function, onStatus?: Function }} deps
@@ -139,6 +141,7 @@ export class BridgeAgent {
     return tab;
   }
 
+  /** @param {{ operation: string, args?: any, tabHandle?: string, browserSessionId?: string }} frame */
   async #execute({ operation, args = {}, tabHandle, browserSessionId }) {
     const p = this.platform;
     if (operation === 'open') {

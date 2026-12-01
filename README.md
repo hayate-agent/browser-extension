@@ -41,3 +41,9 @@ sonst übersprungen.
 
 Gebaut und per Unit-/Protokolltests geprüft. Nicht geprüft: Lauf in einem echten Chromium/Firefox,
 Store-Veröffentlichung, Signierung.
+
+## Real-browser E2E (not part of `npm test`)
+
+`npm run e2e:chromium` (Brave/Chrome via Puppeteer, `BROWSER_BIN`, `HEADLESS=1`) and `npm run e2e:firefox` (Firefox driven over Marionette; temporary add-on via `Addon:Install`). Both start the real `browser-bridge` service (`HAYATE_PLUGINS`, default `../hayate-plugins`) and run pair → open → snapshot → fill → click → wait → stop against a local page, then assert the DOM really changed.
+
+Notes: Firefox test relaxes the MV3 default CSP (`upload-insecure-requests`) only because the test agent is plain-http loopback; production agents are https. If a macOS Firefox.app blocks on an updater authorization dialog, run a copy of the app via `BROWSER_BIN`. `npm run typecheck` needs `tsc` and `@types/node` on the path.

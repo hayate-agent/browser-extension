@@ -5,7 +5,15 @@
   "type": "module",
   "scripts": {
     "build": "node scripts/build.mjs",
-    "test": "node --test test/*.test.mjs"
+    "test": "node --test test/*.test.mjs",
+    "typecheck": "tsc --noEmit --allowJs --checkJs --strict false --skipLibCheck --target es2022 --module esnext --moduleResolution bundler --lib es2022,dom --types node src/core/*.js src/platform/*.js src/content.js",
+    "e2e:chromium": "node test/e2e/chromium.mjs",
+    "e2e:firefox": "node test/e2e/firefox.mjs"
   },
-  "devDependencies": { "esbuild": "^0.25.0", "jsdom": "^26.0.0", "ws": "^8.18.0" }
+  "devDependencies": {
+    "esbuild": "^0.25.0",
+    "jsdom": "^26.0.0",
+    "puppeteer-core": "^25.19.0",
+    "ws": "^8.18.0"
+  }
 }

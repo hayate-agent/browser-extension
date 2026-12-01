@@ -46,8 +46,8 @@ export function wireBackground(api, agent, { keepAlive = false } = {}) {
     api.alarms.onAlarm.addListener(() => { if (agent.running && !agent.socket) run(); });
   }
   api.runtime.onMessage.addListener((message, sender) => {
-    // Only extension pages (options/popup) may talk to the agent, never content scripts or web pages.
-    if (sender.id !== api.runtime.id || sender.tab || message?.hayate !== 'ui') return undefined;
+    // Only extension pages (options/popup, possibly opened in a tab) may talk to the agent: content scripts report the web page URL as sender.url, so the extension origin check excludes them.
+    if (sender.id !== api.runtime.id || message?.hayate !== 'ui' || !String(sender.url ?? '').startsWith(api.runtime.getURL('/'))) return undefined;
     const answer = (async () => {
       if (message.op === 'status') return { status: agent.status, device: await agent.storage.get('device').then(d => d && { origin: d.origin }) };
       if (message.op === 'pair') { const r = await agent.pair(message.origin, message.code, message.name); void run(); return r; }

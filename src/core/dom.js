@@ -15,7 +15,7 @@ const rand = prefix => prefix + '_' + Math.random().toString(36).slice(2, 10) + 
 const clip = (s, n) => { s = String(s ?? '').replace(/\s+/g, ' ').trim(); return s.length > n ? s.slice(0, n - 1) + '…' : s; };
 
 export class DomCore {
-  /** @param {Window} win */
+  /** @param {Window & typeof globalThis} win */
   constructor(win) {
     this.win = win; this.doc = win.document;
     this.documentId = rand('d'); // changes with every page load, i.e. every new DomCore
@@ -68,6 +68,7 @@ export class DomCore {
   snapshot({ cursor = 0, include = ['text', 'elements', 'tables', 'links'] } = {}) {
     const want = new Set(include);
     this.snapshotId = rand('s');
+    /** @type {Record<string, any>} */
     const out = { ...this.#base(), snapshotId: this.snapshotId };
     if (want.has('text') && cursor === 0) {
       const text = (this.doc.body?.innerText ?? this.doc.body?.textContent ?? '').replace(/\n{3,}/g, '\n\n').trim();
@@ -79,7 +80,7 @@ export class DomCore {
       if (cursor + PAGE_ELEMENTS < all.length) out.nextCursor = cursor + PAGE_ELEMENTS;
     }
     if (want.has('links') && cursor === 0) {
-      out.links = all.filter(el => el.tagName === 'A').slice(0, 100).map(el => ({ ref: this.#ref(el), text: this.#name(el), href: el.href }));
+      out.links = all.filter(el => el.tagName === 'A').slice(0, 100).map(el => ({ ref: this.#ref(el), text: this.#name(el), href: /** @type {any} */ (el).href }));
     }
     if (want.has('tables') && cursor === 0) {
       out.tables = [...this.doc.querySelectorAll('table')].filter(t => this.visible(t)).slice(0, 10).map(t => ({
