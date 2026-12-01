@@ -31,7 +31,13 @@ Receipt beantwortet und nie erneut ausgeführt; ein vor dem Ergebnis unterbroche
 `test/bridge-integration.test.mjs` nutzt `../hayate-plugins` (oder `HAYATE_PLUGINS=<pfad>`) und wird
 sonst übersprungen.
 
-- Chromium/Brave/Chrome: `chrome://extensions` → Entwicklermodus → „Entpackte Erweiterung laden“ → `dist/chromium`.
+Download (v0.1.0, Prerelease): https://github.com/hayate-agent/browser-extension/releases/tag/v0.1.0
+Pakete: `hayate-browser-chromium-0.1.0.zip`, `hayate-browser-firefox-0.1.0.zip`, Prüfsummen in `SHA256SUMS.txt`
+(`shasum -a 256 -c SHA256SUMS.txt`). Die ZIPs sind für manuelle Installation; sie enthalten die Extension, kein Store-Paket.
+
+- Chromium/Brave/Chrome: ZIP entpacken, `chrome://extensions` → Entwicklermodus → „Entpackte Erweiterung laden“ → entpackten Ordner wählen.
+  Ohne Store-Signierung ist das kein dauerhaftes Store-Paket.
+- Chromium/Brave/Chrome (aus Quellcode): `chrome://extensions` → Entwicklermodus → „Entpackte Erweiterung laden“ → `dist/chromium`.
 - Firefox: `about:debugging#/runtime/this-firefox` → „Temporäres Add-on laden“ → `dist/firefox/manifest.json`.
   Dauerhaft installierbar erst nach Signierung durch Mozilla (AMO, auch „unlisted“).
 - Pairing: im Agenten `/browser pair`, Code in den Optionen der Extension eintragen, dann im Agenten
