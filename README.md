@@ -31,7 +31,7 @@ Receipt beantwortet und nie erneut ausgeführt; ein vor dem Ergebnis unterbroche
 `test/bridge-integration.test.mjs` nutzt `../hayate-plugins` (oder `HAYATE_PLUGINS=<pfad>`) und wird
 sonst übersprungen.
 
-Download (v0.1.0, Prerelease): https://git.vanillacore.net/harness/browser-extension/releases/tag/v0.1.0
+Download (v0.1.0, Prerelease): https://github.com/hayate-agent/browser-extension/releases/tag/v0.1.0
 Pakete: `hayate-browser-chromium-0.1.0.zip`, `hayate-browser-firefox-0.1.0.zip`, Prüfsummen in `SHA256SUMS.txt`
 (`shasum -a 256 -c SHA256SUMS.txt`). Die ZIPs sind für manuelle Installation; sie enthalten die Extension, kein Store-Paket.
 
