@@ -1,0 +1,13 @@
+<!doctype html>
+<meta charset="utf-8"><title>Hayate Browser</title>
+<style>body{font:14px system-ui;max-width:32rem;margin:2rem auto}label{display:block;margin:.7rem 0}input{width:100%;padding:.4rem}</style>
+<h1>Hayate Browser</h1>
+<p>Status: <b id="status">…</b> <span id="origin"></span></p>
+<form id="pair">
+  <label>Agent URL (https) <input id="agent" placeholder="https://agent.example:8443" required></label>
+  <label>Pairing code <input id="code" placeholder="XXXXX-XXXXX" required autocomplete="off"></label>
+  <label>Device name <input id="name" value="Browser" required></label>
+  <button>Pair</button> <button type="button" id="unpair">Unpair</button>
+</form>
+<p id="msg"></p>
+<script type="module" src="options.js"></script>

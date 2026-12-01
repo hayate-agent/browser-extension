@@ -1,0 +1,11 @@
+{
+  "name": "hayate-browser-extension",
+  "version": "0.1.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "build": "node scripts/build.mjs",
+    "test": "node --test test/*.test.mjs"
+  },
+  "devDependencies": { "esbuild": "^0.25.0", "jsdom": "^26.0.0", "ws": "^8.18.0" }
+}
