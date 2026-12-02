@@ -1,0 +1,108 @@
+{
+  "contentDigest": "2afec52e5dc517d8b9b638ed2da6a28e6a1b0a0980789c8e53f5907f823c6296",
+  "files": [
+    {
+      "mode": "100644",
+      "path": ".gitignore",
+      "sha256": "51e337db6364a46a086e8f0ec0e1fa1a059fc2f0c6f14c67bcabec20a45cd494"
+    },
+    {
+      "mode": "100644",
+      "path": "PUBLIC-SOURCE.json",
+      "sha256": "9927fe94f8c74cba5b1468b3b8f9708d4c479dadeee05d50f318679489feca99"
+    },
+    {
+      "mode": "100644",
+      "path": "README.md",
+      "sha256": "f0a763ea74bfb036b95a0391a674099198bdc73c9d5d75fd04c4bc217ca5aa8a"
+    },
+    {
+      "mode": "100644",
+      "path": "package-lock.json",
+      "sha256": "4dc853e2c34c0cd61a8c04ef43fe7ed50aa0ad62001fa0b98fcbdd7ab6f1d853"
+    },
+    {
+      "mode": "100644",
+      "path": "package.json",
+      "sha256": "068b2f28714b2f5b30660d92a84f9ea0c0bf3abda4eb788b8a76ed0fc1217072"
+    },
+    {
+      "mode": "100644",
+      "path": "scripts/build.mjs",
+      "sha256": "86ad2463ff9ad26af37f69546793598d72d6318eb83b87546623527da41b15a6"
+    },
+    {
+      "mode": "100644",
+      "path": "src/content.js",
+      "sha256": "2a52fef3ddb8386c03726010d26891848464a733670b60ec20410c6ccb8c39fc"
+    },
+    {
+      "mode": "100644",
+      "path": "src/core/agent.js",
+      "sha256": "7012ece8ef32bbf9216903c077807405e2f98f24445a1517b06102d2f5d4ab5e"
+    },
+    {
+      "mode": "100644",
+      "path": "src/core/dom.js",
+      "sha256": "e32b306d62ac938d6b1cef006fdf3368176800082d2baf06289e4352f8f8f1c6"
+    },
+    {
+      "mode": "100644",
+      "path": "src/platform/chromium.js",
+      "sha256": "fa810d3c95a8ad852efd81607ff94de1c305cb769e92230b3caf685a001cc60d"
+    },
+    {
+      "mode": "100644",
+      "path": "src/platform/common.js",
+      "sha256": "a2467a58e2c866944f3fccb1964e28890b8bb06f1352a281467c9712939f0a72"
+    },
+    {
+      "mode": "100644",
+      "path": "src/platform/firefox.js",
+      "sha256": "0b6a3572a518ea180223a7f006b39b12bfd0914ec88e0500a9a5f4e3212ddb32"
+    },
+    {
+      "mode": "100644",
+      "path": "src/ui/options.html",
+      "sha256": "f2e14fc78ccf9724820663cfcfa865fac442de864b0fb3fb36c5049bb782a741"
+    },
+    {
+      "mode": "100644",
+      "path": "src/ui/options.js",
+      "sha256": "35377ee44a3bce9c3df4f071088ddbd123253ba2ae8f5d68a5e1846e2982f883"
+    },
+    {
+      "mode": "100644",
+      "path": "test/agent.test.mjs",
+      "sha256": "332f473ad8c753731c3542dc06dadf4d45d889924d6d767321bc4c72c9138175"
+    },
+    {
+      "mode": "100644",
+      "path": "test/bridge-integration.test.mjs",
+      "sha256": "63c6e6b0b423d9d4ff172ac8ca2a6b200140899e9d2ae046fac3a1fe3e9e09a5"
+    },
+    {
+      "mode": "100644",
+      "path": "test/build.test.mjs",
+      "sha256": "217414b1ce3422966edee4ee1e3cec914d8f821f295d7ad803fe7db8a3de3b58"
+    },
+    {
+      "mode": "100644",
+      "path": "test/dom.test.mjs",
+      "sha256": "f89dc5c0dfb0553576e586571585162a0d0d58cf18f178d4c29bd08adf0b35fc"
+    },
+    {
+      "mode": "100644",
+      "path": "test/e2e/chromium.mjs",
+      "sha256": "773fc37403ee61b63d093f9c4ff9dc379b6a4f7b627d9ecc8e1409b689fef009"
+    },
+    {
+      "mode": "100644",
+      "path": "test/e2e/firefox.mjs",
+      "sha256": "fe62ca06f0bd78de542ea4f3ce7bd710dcc74259e71281b4f70f898328e8c31c"
+    }
+  ],
+  "historyPolicy": "fresh public snapshot; no private ancestry or source author metadata",
+  "schema": 1,
+  "sourceSHA": "08dc847cb228a4b0af03dc3d3c765516bd75bdc3"
+}
