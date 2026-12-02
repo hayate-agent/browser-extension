@@ -37,8 +37,16 @@ export function makePlatform(api, extra = {}) {
 }
 
 /** Wires a BridgeAgent into the background context: lifecycle plus the options page API. */
-export function wireBackground(api, agent, { keepAlive = false } = {}) {
+export function wireBackground(api, agent, { keepAlive = false, capabilityPermission = '' } = {}) {
   const run = () => agent.start().catch(() => {});
+  // Refresh hello capabilities, without reviving stopped/revoked connections.
+  const permissionsChanged = change => {
+    if (!capabilityPermission || !change.permissions?.includes(capabilityPermission) || !agent.running) return;
+    agent.stop();
+    void run();
+  };
+  api.permissions?.onAdded?.addListener(permissionsChanged);
+  api.permissions?.onRemoved?.addListener(permissionsChanged);
   api.runtime.onStartup?.addListener(run);
   api.runtime.onInstalled?.addListener(run);
   if (keepAlive && api.alarms) {

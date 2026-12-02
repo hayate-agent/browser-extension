@@ -8,12 +8,12 @@ const root = path.resolve(import.meta.dirname, '..');
 execFileSync('node', ['scripts/build.mjs'], { cwd: root, stdio: 'pipe' });
 const manifest = async t => JSON.parse(await readFile(path.join(root, 'dist', t, 'manifest.json'), 'utf8'));
 
-test('chromium build: MV3 service worker, optional debugger (CDP), all referenced files exist', async () => {
+test('chromium build: MV3 service worker, required debugger (CDP), all referenced files exist', async () => {
   const m = await manifest('chromium');
   assert.equal(m.manifest_version, 3);
   assert.equal(m.background.service_worker, 'background.js');
-  assert.deepEqual(m.optional_permissions, ['debugger']);
-  assert.ok(!m.permissions.includes('debugger'), 'CDP is never granted by default');
+  assert.ok(!m.optional_permissions, 'Chromium does not allow optional debugger permission');
+  assert.ok(m.permissions.includes('debugger'), 'Screenshot support requires installation-time debugger permission');
   assert.ok(!m.browser_specific_settings);
   for (const f of ['background.js', 'content.js', 'options.html', 'options.js']) await access(path.join(root, 'dist/chromium', f));
 });
@@ -26,6 +26,22 @@ test('firefox build: MV3 event page, gecko id, no CDP, all referenced files exis
   assert.ok(m.browser_specific_settings.gecko.id);
   assert.ok(!m.optional_permissions && !m.permissions.includes('debugger'));
   for (const f of ['background.js', 'content.js', 'options.html', 'options.js']) await access(path.join(root, 'dist/firefox', f));
+});
+
+test('Apache-2.0 metadata and full license are included in both distributed archives', async () => {
+  const license = await readFile(path.join(root, 'LICENSE'), 'utf8');
+  assert.match(license, /Apache License/);
+  assert.match(license, /Version 2\.0, January 2004/);
+  assert.match(license, /END OF TERMS AND CONDITIONS/);
+  const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
+  const lock = JSON.parse(await readFile(path.join(root, 'package-lock.json'), 'utf8'));
+  assert.equal(pkg.license, 'Apache-2.0');
+  assert.equal(lock.packages[''].license, pkg.license);
+  for (const target of ['chromium', 'firefox']) {
+    assert.equal(await readFile(path.join(root, 'dist', target, 'LICENSE'), 'utf8'), license);
+    const zip = path.join(root, 'dist', `hayate-browser-${target}-${pkg.version}.zip`);
+    assert.equal(execFileSync('unzip', ['-p', zip, 'LICENSE'], { encoding: 'utf8' }), license);
+  }
 });
 
 test('platform separation: the other browser\'s entry is not bundled; credential code is not in the content script', async () => {

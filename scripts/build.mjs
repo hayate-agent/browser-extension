@@ -15,7 +15,7 @@ const common = {
   options_ui: { page: 'options.html', open_in_tab: true },
 };
 export const manifests = {
-  chromium: { ...common, minimum_chrome_version: '116', optional_permissions: ['debugger'], background: { service_worker: 'background.js', type: 'module' } },
+  chromium: { ...common, minimum_chrome_version: '116', permissions: [...common.permissions, 'debugger'], background: { service_worker: 'background.js', type: 'module' } },
   firefox: { ...common, background: { scripts: ['background.js'], type: 'module' },
     browser_specific_settings: { gecko: { id: 'browser@hayate.local', strict_min_version: '128.0' } } },
 };
@@ -26,6 +26,7 @@ for (const target of Object.keys(manifests)) {
   await build({ entryPoints: { background: path.join(root, 'src/platform', target + '.js') }, outdir: out, bundle: true, format: 'esm', target: 'es2022', logLevel: 'warning' });
   await build({ entryPoints: { content: path.join(root, 'src/content.js'), options: path.join(root, 'src/ui/options.js') }, outdir: out, bundle: true, format: 'iife', target: 'es2022', logLevel: 'warning' });
   await cp(path.join(root, 'src/ui/options.html'), path.join(out, 'options.html'));
+  await cp(path.join(root, 'LICENSE'), path.join(out, 'LICENSE'));
   await writeFile(path.join(out, 'manifest.json'), JSON.stringify(manifests[target], null, 2) + '\n');
   const zip = path.join(root, 'dist', `hayate-browser-${target}-${pkg.version}.zip`);
   await rm(zip, { force: true });

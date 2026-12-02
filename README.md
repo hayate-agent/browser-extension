@@ -1,55 +1,78 @@
 # Hayate Browser Extension
 
-WebExtension (Chromium MV3 + Firefox MV3) für die Hayate-Browserautomation. Gegenstück zum Plugin
-`browser-bridge` (hayate-plugins). Der Browser darf auf einer anderen Maschine laufen als der Agent:
-die Extension verbindet sich **ausgehend** per HTTPS/WSS.
+A WebExtension for Hayate browser automation, supporting Chromium MV3 and Firefox MV3. It connects to the `browser-bridge` plugin in hayate-plugins. The browser can run on a different machine from the agent: the extension initiates an **outbound** HTTPS/WSS connection.
 
-## Aufbau
+## Architecture
 
-| Pfad | Rolle |
+| Path | Role |
 |---|---|
-| `src/core/dom.js` | gemeinsamer DOM-Kern: snapshot (Text, Elemente mit Refs, Links, Tabellen), click, fill, select, press, scroll, wait. Kein Extension-API, kein Netz |
-| `src/core/agent.js` | Verbindungsprotokoll `hayate.browser.v1`: Pairing-Claim, Ticket, WSS-Handshake, Command→Receipt, kein Replay |
-| `src/platform/common.js` | WebExtension-Klebstoff (Tabs, Nachrichten an Content Script, Options-API) |
-| `src/platform/chromium.js` | Service Worker; optional CDP (`debugger` als *optionale* Berechtigung, Screenshot) |
-| `src/platform/firefox.js` | Event Page; nur DOM |
-| `src/content.js` | nimmt nur strukturierte Nachrichten an, führt kein fremdes JavaScript aus |
-| `src/ui/options.*` | Pairing (Agent-URL, Code, Gerätename), Status |
+| `src/core/dom.js` | Shared DOM engine: snapshots (text, element references, links, tables), click, fill, select, press, scroll and wait. No extension APIs or network access. |
+| `src/core/agent.js` | `hayate.browser.v1` protocol: pairing claims, tickets, WSS handshake, commands and receipts; no automatic replay. |
+| `src/platform/common.js` | Shared WebExtension integration: tabs, content-script messaging and options-page API. |
+| `src/platform/chromium.js` | Chromium service worker and CDP screenshot adapter. See the screenshot limitation below. |
+| `src/platform/firefox.js` | Firefox event page; DOM operations only. |
+| `src/content.js` | Accepts structured messages only; does not execute arbitrary supplied JavaScript. |
+| `src/ui/options.*` | Pairing (agent URL, code and device name), connection status and screenshot permission UI. |
 
-Sicherheit: Das Geräte-Credential liegt nur im Background (`storage.local`), nie im Content Script.
-Befehle zählen nur auf dem Socket/der Epoche, auf der sie ankamen; steuerbar sind nur Tabs, die die
-Extension für genau diese `browserSessionId` selbst geöffnet hat. Eine bekannte `requestId` wird aus dem
-Receipt beantwortet und nie erneut ausgeführt; ein vor dem Ergebnis unterbrochener Befehl meldet
-`OUTCOME_UNKNOWN`. Seiten öffnen im Hintergrund-Tab. Nur `http(s)`-URLs. Klartext-`http` nur für Loopback.
+## Screenshot support
 
-## Build, Test, Installation
+The Chromium adapter attaches the debugger only while capturing a screenshot and detaches afterwards, including on capture errors. Screenshot data is limited to 3 MiB of base64 before transmission. Agent-side support also requires the screenshot bridge tool and the Core native image-result contract.
 
-    npm install
-    npm run build      # dist/chromium, dist/firefox, dist/hayate-browser-<browser>-<version>.zip
-    npm test           # DOM-Kern, Protokoll gegen Stub, Builds/Manifeste, echter browser-bridge-Service
+Chromium requires `debugger` permission at installation or update; it cannot be requested as an optional runtime permission. The Chromium manifest declares it as required, and the options page displays its status rather than requesting it. Approve the permission change in your browser when updating an existing installation. Permission alone does not attach the debugger: attachment is limited to each capture. Firefox remains DOM-only and does not request this permission.
 
-`test/bridge-integration.test.mjs` nutzt `../hayate-plugins` (oder `HAYATE_PLUGINS=<pfad>`) und wird
-sonst übersprungen.
+The local Chromium end-to-end test has verified native PNG capture, duplicate-request handling and release of the extension's debugger session in a disposable Brave profile. This does not establish that a published archive or an existing remote installation has been updated.
 
-Download (v0.1.0, Prerelease): https://github.com/hayate-agent/browser-extension/releases/tag/v0.1.0
-Pakete: `hayate-browser-chromium-0.1.0.zip`, `hayate-browser-firefox-0.1.0.zip`, Prüfsummen in `SHA256SUMS.txt`
-(`shasum -a 256 -c SHA256SUMS.txt`). Die ZIPs sind für manuelle Installation; sie enthalten die Extension, kein Store-Paket.
+## Published prerelease
 
-- Chromium/Brave/Chrome: ZIP entpacken, `chrome://extensions` → Entwicklermodus → „Entpackte Erweiterung laden“ → entpackten Ordner wählen.
-  Ohne Store-Signierung ist das kein dauerhaftes Store-Paket.
-- Chromium/Brave/Chrome (aus Quellcode): `chrome://extensions` → Entwicklermodus → „Entpackte Erweiterung laden“ → `dist/chromium`.
-- Firefox: `about:debugging#/runtime/this-firefox` → „Temporäres Add-on laden“ → `dist/firefox/manifest.json`.
-  Dauerhaft installierbar erst nach Signierung durch Mozilla (AMO, auch „unlisted“).
-- Pairing: im Agenten `/browser pair`, Code in den Optionen der Extension eintragen, dann im Agenten
-  `/browser approve <id>`.
+Download v0.1.0: https://github.com/hayate-agent/browser-extension/releases/tag/v0.1.0
+Archives: `hayate-browser-chromium-0.1.0.zip` and `hayate-browser-firefox-0.1.0.zip`; checksums are in `SHA256SUMS.txt`
+(`shasum -a 256 -c SHA256SUMS.txt`). These ZIPs are for manual installation, not browser-store packages. This earlier prerelease does not include the screenshot changes described above.
 
-## Stand
+## Security and connection behavior
 
-Gebaut und per Unit-/Protokolltests geprüft. Nicht geprüft: Lauf in einem echten Chromium/Firefox,
-Store-Veröffentlichung, Signierung.
+The device credential is stored only in the background context (`storage.local`), never in the content script. Commands are accepted only on the socket and connection epoch on which they arrived. The extension controls only tabs it opened for the corresponding `browserSessionId`.
 
-## Real-browser E2E (not part of `npm test`)
+Known request IDs return receipts rather than executing again. An interrupted operation with an uncertain result reports `OUTCOME_UNKNOWN`. Pages open in background tabs. Only HTTP(S) URLs are supported; unencrypted HTTP agent connections are restricted to loopback.
 
-`npm run e2e:chromium` (Brave/Chrome via Puppeteer, `BROWSER_BIN`, `HEADLESS=1`) and `npm run e2e:firefox` (Firefox driven over Marionette; temporary add-on via `Addon:Install`). Both start the real `browser-bridge` service (`HAYATE_PLUGINS`, default `../hayate-plugins`) and run pair → open → snapshot → fill → click → wait → stop against a local page, then assert the DOM really changed.
+## Build and test
 
-Notes: Firefox test relaxes the MV3 default CSP (`upload-insecure-requests`) only because the test agent is plain-http loopback; production agents are https. If a macOS Firefox.app blocks on an updater authorization dialog, run a copy of the app via `BROWSER_BIN`. `npm run typecheck` needs `tsc` and `@types/node` on the path.
+```sh
+npm ci
+npm run build      # dist/chromium, dist/firefox and versioned ZIP archives
+npm test           # DOM, protocol, manifest and bridge integration tests
+npm run typecheck
+```
+
+`test/bridge-integration.test.mjs` uses `../hayate-plugins`, or the checkout specified by `HAYATE_PLUGINS`. It is skipped if that checkout is unavailable.
+
+## Installation and pairing
+
+Existing prerelease downloads (v0.1.0):
+https://git.vanillacore.net/harness/browser-extension/releases/tag/v0.1.0
+
+Archives: `hayate-browser-chromium-0.1.0.zip` and `hayate-browser-firefox-0.1.0.zip`. Verify published checksums with `shasum -a 256 -c SHA256SUMS.txt`. Published archives do not necessarily contain the latest development changes. These are manual-installation archives, not signed store packages.
+
+- **Chromium / Brave / Chrome:** extract the ZIP, open `chrome://extensions`, enable **Developer mode**, choose **Load unpacked** and select the extracted directory. When building from source, select `dist/chromium`. This is not a signed store installation.
+- **Firefox:** open `about:debugging#/runtime/this-firefox`, choose **Load Temporary Add-on** and select `dist/firefox/manifest.json`. Persistent installation requires Mozilla signing (AMO, including unlisted distribution).
+- **Pairing:** run `/browser pair` in the agent, enter the agent URL and code in the extension options, then approve the request in the agent with `/browser approve <id>`. The options page displays the approval command with the actual pairing ID.
+
+## Real-browser end-to-end tests
+
+These tests are separate from `npm test`:
+
+```sh
+npm run e2e:chromium
+npm run e2e:firefox
+```
+
+The Chromium test uses Brave/Chrome through Puppeteer (`BROWSER_BIN` selects the executable; `HEADLESS=1` enables headless mode). The Firefox test uses Marionette and installs a temporary add-on with `Addon:Install`. Both start the real `browser-bridge` service (`HAYATE_PLUGINS`, default `../hayate-plugins`) and exercise pairing, open, snapshot, fill, click, wait and stop against a local page, checking that the DOM actually changes.
+
+The Chromium test also checks the installation-time debugger grant, options-page status, advertised screenshot capability, native PNG return, duplicate-request handling and release of the extension's debugger session. Adapter and transport tests separately cover permission denial and continued DOM access. The test uses a disposable browser profile; it does not modify existing browser installations.
+
+The Firefox test relaxes its MV3 CSP only for the plain-HTTP loopback fixture; production agents use HTTPS. If macOS Firefox blocks on an updater authorization dialog, select a separate app copy with `BROWSER_BIN`.
+
+Store publication and signing are not provided by these local builds. A build does not update an installed extension.
+
+## License
+
+Licensed under the [Apache License, Version 2.0](LICENSE). Distributed extension archives include the license text. Third-party dependencies remain subject to their own licenses.
