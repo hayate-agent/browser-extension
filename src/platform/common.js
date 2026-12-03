@@ -14,7 +14,12 @@ export function makePlatform(api, extra = {}) {
   const platform = {
     async capabilities() { return ['dom', ...(await (extra.capabilities?.() ?? []))]; },
     async tabExists(tabId) { try { await api.tabs.get(tabId); return true; } catch { return false; } },
-    async openTab(url) { const tab = await api.tabs.create({ url, active: false }); await loaded(tab.id); return tab.id; },
+    async openTab(url) {
+      const tab = await api.tabs.create({ url, active: true });
+      if (tab.windowId !== undefined && api.windows?.update) await api.windows.update(tab.windowId, { focused: true });
+      await loaded(tab.id);
+      return tab.id;
+    },
     async closeTab(tabId) { await api.tabs.remove(tabId); },
     async navigate(tabId, url) { await api.tabs.update(tabId, { url }); await loaded(tabId); return platform.dom(tabId, 'snapshot', {}); },
     async history(tabId, direction) {

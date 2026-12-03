@@ -59,6 +59,9 @@ export class DomCore {
       if (el.type === 'password') out.masked = true;
       if (el.type === 'checkbox' || el.type === 'radio') out.checked = el.checked;
     }
+    if (el.isContentEditable || ['', 'true', 'plaintext-only'].includes(el.getAttribute('contenteditable'))) {
+      out.value = clip(el.innerText ?? el.textContent, 200);
+    }
     if (tag === 'a') out.href = el.href;
     if (el.disabled) out.disabled = true;
     return out;
@@ -105,6 +108,11 @@ export class DomCore {
     return el;
   }
 
+  #selectContents(el) {
+    const range = this.doc.createRange(); range.selectNodeContents(el);
+    const selection = this.win.getSelection(); selection.removeAllRanges(); selection.addRange(range);
+  }
+
   #fire(el, type, init = {}) {
     const Ctor = type.startsWith('key') ? this.win.KeyboardEvent : this.win.Event;
     return el.dispatchEvent(new Ctor(type, { bubbles: true, cancelable: true, ...init }));
@@ -113,8 +121,22 @@ export class DomCore {
   click(args) {
     const el = this.#actionable(this.#resolve(args));
     el.scrollIntoView?.({ block: 'center' });
+    // With nativeInput the platform sends a real mouse click at the returned viewport point. Never click blindly:
+    // the point must lie inside the viewport and hit the target (or a descendant), not an overlaying element.
+    if (args.nativeInput) return { ...this.#base(), native: true, ...this.#clickPoint(el) };
     el.click();
     return this.#base();
+  }
+
+  #clickPoint(el) {
+    const r = el.getBoundingClientRect();
+    const vw = this.win.innerWidth, vh = this.win.innerHeight;
+    const left = Math.max(r.left, 0), right = Math.min(r.right, vw), top = Math.max(r.top, 0), bottom = Math.min(r.bottom, vh);
+    if (!(right > left && bottom > top)) throw new DomError('NOT_CLICKABLE', 'Element is outside the viewport');
+    const x = Math.round((left + right) / 2), y = Math.round((top + bottom) / 2);
+    const hit = this.doc.elementFromPoint?.(x, y);
+    if (!hit || !(hit === el || el.contains(hit))) throw new DomError('NOT_CLICKABLE', 'Element is covered by another element; nothing was clicked');
+    return { x, y };
   }
 
   fill(args) {
@@ -133,7 +155,11 @@ export class DomCore {
       const proto = tag === 'input' ? this.win.HTMLInputElement.prototype : this.win.HTMLTextAreaElement.prototype;
       Object.getOwnPropertyDescriptor(proto, 'value').set.call(el, value);
     } else if (el.isContentEditable || el.getAttribute('contenteditable') !== null) {
-      el.focus(); el.textContent = value;
+      el.focus();
+      // Rich-text editors (e.g. Teams) need real input events. With nativeInput the platform inserts the text
+      // through the browser input pipeline after this call; the current selection is replaced by it.
+      if (args.nativeInput) { this.#selectContents(el); return { ...this.#base(), native: true }; }
+      el.textContent = value;
     } else throw new DomError('NOT_ACTIONABLE', 'Element cannot be filled');
     this.#fire(el, 'input'); this.#fire(el, 'change');
     return this.#base();
@@ -155,6 +181,8 @@ export class DomCore {
     const key = String(args.value ?? '');
     if (!key) throw new DomError('INVALID', 'press needs a key');
     el.focus?.();
+    // With nativeInput the platform sends real key events through the browser input pipeline instead of DOM events.
+    if (args.nativeInput) return { ...this.#base(), native: true };
     const init = { key, code: key.length === 1 ? 'Key' + key.toUpperCase() : key };
     const proceed = this.#fire(el, 'keydown', init);
     this.#fire(el, 'keypress', init);

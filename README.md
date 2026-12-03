@@ -9,16 +9,16 @@ A WebExtension for Hayate browser automation, supporting Chromium MV3 and Firefo
 | `src/core/dom.js` | Shared DOM engine: snapshots (text, element references, links, tables), click, fill, select, press, scroll and wait. No extension APIs or network access. |
 | `src/core/agent.js` | `hayate.browser.v1` protocol: pairing claims, tickets, WSS handshake, commands and receipts; no automatic replay. |
 | `src/platform/common.js` | Shared WebExtension integration: tabs, content-script messaging and options-page API. |
-| `src/platform/chromium.js` | Chromium service worker and CDP screenshot adapter. See the screenshot limitation below. |
+| `src/platform/chromium.js` | Chromium service worker, native CDP input and screenshot adapter. See the screenshot limitation below. |
 | `src/platform/firefox.js` | Firefox event page; DOM operations only. |
 | `src/content.js` | Accepts structured messages only; does not execute arbitrary supplied JavaScript. |
 | `src/ui/options.*` | Pairing (agent URL, code and device name), connection status and screenshot permission UI. |
 
 ## Screenshot support
 
-The Chromium adapter attaches the debugger only while capturing a screenshot and detaches afterwards, including on capture errors. Screenshot data is limited to 3 MiB of base64 before transmission. Agent-side support also requires the screenshot bridge tool and the Core native image-result contract.
+The Chromium adapter briefly attaches the debugger for screenshots and native text, keyboard and pointer input, then detaches afterwards, including on errors. Screenshot data is limited to 3 MiB of base64 before transmission. Agent-side support also requires the screenshot bridge tool and the Core native image-result contract.
 
-Chromium requires `debugger` permission at installation or update; it cannot be requested as an optional runtime permission. The Chromium manifest declares it as required, and the options page displays its status rather than requesting it. Approve the permission change in your browser when updating an existing installation. Permission alone does not attach the debugger: attachment is limited to each capture. Firefox remains DOM-only and does not request this permission.
+Chromium requires `debugger` permission at installation or update; it cannot be requested as an optional runtime permission. The Chromium manifest declares it as required, and the options page displays its status rather than requesting it. Approve the permission change in your browser when updating an existing installation. Permission alone does not attach the debugger: attachment is limited to each screenshot or native-input operation. Firefox remains DOM-only and does not request this permission.
 
 The local Chromium end-to-end test has verified native PNG capture, duplicate-request handling and release of the extension's debugger session in a disposable Brave profile. This does not establish that a published archive or an existing remote installation has been updated.
 

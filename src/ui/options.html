@@ -13,7 +13,7 @@
 <p id="msg"></p>
 <section id="screenshots" hidden>
   <h2>Screenshots (Chromium)</h2>
-  <p>Chromium requires debugger permission when installing or updating this extension. Hayate attaches only while capturing a screenshot and detaches afterwards. Normal page interaction does not use debug mode.</p>
+  <p>Chromium requires debugger permission when installing or updating this extension. Hayate briefly attaches for screenshots and native text, keyboard and pointer input, then detaches afterwards, including on errors. Other DOM operations do not require a debugger attachment.</p>
   <p id="screenshot-status" role="status"></p>
 </section>
 <script type="module" src="options.js"></script>
