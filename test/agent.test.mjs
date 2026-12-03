@@ -135,6 +135,34 @@ test('no blind replay: a repeated requestId answers from the receipt and never e
   assert.equal(platform.calls.filter(c => c[0] === 'dom' && c[2] === 'click').length, 0);
 });
 
+test('native input failures persist failed receipts and are not replayed', async t => {
+  const { s, agent, platform, storage } = await ready(t);
+  await agent.pair(s.origin, 'C', 'L'); await agent.start(); await until(() => agent.status === 'connected');
+  const ws = s.sockets()[0];
+  const results = id => s.seen.frames.filter(f => f.type === 'result' && f.requestId === id);
+  s.command(ws, { requestId: 'open-failure-test', operation: 'open', tabHandle: 't_1', args: { url: 'https://x.example/' } });
+  await until(() => results('open-failure-test').length === 1);
+  let calls = 0;
+  platform.dom = async () => { calls++; throw Object.assign(new Error('Native input rejected'), { code: 'NATIVE_INPUT_FAILED' }); };
+  for (const operation of ['fill', 'press', 'click']) {
+    const requestId = `failed-${operation}`;
+    const command = { requestId, operation, tabHandle: 't_1', args: { elementRef: 'e1', value: 'x' } };
+    s.command(ws, command);
+    await until(() => results(requestId).length === 1);
+    assert.equal(results(requestId)[0].status, 'failed');
+    assert.equal(results(requestId)[0].error.code, 'NATIVE_INPUT_FAILED');
+    const receipt = (await storage.get('receipts')).find(r => r.requestId === requestId);
+    assert.equal(receipt.status, 'failed');
+    assert.equal(receipt.error.message, 'Native input rejected');
+    const before = calls;
+    s.command(ws, command);
+    await until(() => results(requestId).length === 2);
+    assert.equal(results(requestId)[1].status, 'failed');
+    assert.equal(calls, before);
+  }
+  assert.equal(calls, 3);
+});
+
 test('reconnect: new ticket, new epoch, terminal receipts reported in hello; revoke (4001) stops reconnecting', async t => {
   const { s, agent } = await ready(t);
   agent.backoff = 10;

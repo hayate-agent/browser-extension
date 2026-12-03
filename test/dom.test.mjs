@@ -16,6 +16,31 @@ const FORM = `<title>Shop</title><body><h1>Login</h1>
 <a id=l href="/next">Next</a><div style="display:none"><button id=hid>hidden</button></div>
 <table><tr><th>Item</th><th>Price</th></tr><tr><td>Tea</td><td>3</td></tr></table></body>`;
 
+test('rich-text snapshots expose the current draft as value, including empty and bounded drafts', () => {
+  const { core, doc } = page('<div contenteditable="true" role="textbox" aria-label="Message"><p>Hello <b>Teams</b></p></div>');
+  const editor = doc.querySelector('[contenteditable]');
+  const value = () => core.snapshot().elements.find(e => e.name === 'Message').value;
+  assert.equal(value(), 'Hello Teams');
+  editor.textContent = 'Updated draft';
+  assert.equal(value(), 'Updated draft');
+  editor.textContent = '';
+  assert.equal(value(), '');
+  editor.textContent = 'x'.repeat(1000);
+  assert.equal(value().length, 200);
+});
+
+test('native press focuses the target and fires no synthetic key events (platform sends real input)', () => {
+  const { core, doc } = page(FORM);
+  const seen = [];
+  for (const t of ['keydown', 'keypress', 'keyup']) doc.addEventListener(t, () => seen.push(t));
+  const ref = doc.querySelector('#u');
+  const s = core.snapshot();
+  const r = core.press({ elementRef: s.elements.find(e => e.tag === 'input' && e.name === 'u')?.ref ?? 'e1', value: 'Enter', nativeInput: true });
+  assert.equal(r.native, true);
+  assert.deepEqual(seen, []);
+  assert.equal(doc.activeElement, ref);
+});
+
 test('snapshot: text, visible elements with refs, links, tables; password value never exposed', () => {
   const { core } = page(FORM);
   const s = core.snapshot();
@@ -78,4 +103,46 @@ test('handle(): dispatch by operation, unsupported ops rejected (no arbitrary sc
   const { core } = page(FORM);
   assert.ok((await core.handle('snapshot', {})).elements.length);
   await assert.rejects(core.handle('eval', { code: '1' }), { code: 'UNSUPPORTED' });
+});
+
+function clickable(html, { rect, hit, vw = 1000, vh = 800 }) {
+  const p = page(html);
+  const el = p.doc.querySelector('#t');
+  el.getBoundingClientRect = () => ({ left: rect[0], top: rect[1], right: rect[2], bottom: rect[3], width: rect[2] - rect[0], height: rect[3] - rect[1] });
+  Object.defineProperty(p.dom.window, 'innerWidth', { value: vw }); Object.defineProperty(p.dom.window, 'innerHeight', { value: vh });
+  p.doc.elementFromPoint = () => hit(p.doc);
+  let clicks = 0; el.addEventListener('click', () => clicks++);
+  const s = p.core.snapshot();
+  return { ...p, el, clicks: () => clicks, ref: s.elements.find(e => e.tag === 'button').ref };
+}
+
+test('native click returns viewport coordinates of the hit-tested target and does not DOM-click', () => {
+  const t = clickable('<button id=t><span id=in>Go</span></button><div id=o></div>', { rect: [100, 200, 300, 240], hit: d => d.querySelector('#in') });
+  const r = t.core.click({ elementRef: t.ref, nativeInput: true });
+  assert.equal(r.native, true); assert.equal(r.x, 200); assert.equal(r.y, 220);
+  assert.equal(t.clicks(), 0);
+});
+
+test('native click clips the target to the viewport before choosing the point', () => {
+  const t = clickable('<button id=t>Go</button>', { rect: [900, 700, 1100, 900], hit: d => d.querySelector('#t') });
+  const r = t.core.click({ elementRef: t.ref, nativeInput: true });
+  assert.equal(r.x, 950); assert.equal(r.y, 750);
+});
+
+test('native click refuses a target covered by another element', () => {
+  const t = clickable('<button id=t>Go</button><div id=o></div>', { rect: [0, 0, 100, 40], hit: d => d.querySelector('#o') });
+  assert.throws(() => t.core.click({ elementRef: t.ref, nativeInput: true }), { code: 'NOT_CLICKABLE' });
+  assert.equal(t.clicks(), 0);
+});
+
+test('native click refuses a target outside the viewport', () => {
+  const t = clickable('<button id=t>Go</button>', { rect: [0, 2000, 100, 2040], hit: d => d.querySelector('#t') });
+  assert.throws(() => t.core.click({ elementRef: t.ref, nativeInput: true }), { code: 'NOT_CLICKABLE' });
+});
+
+test('click without nativeInput keeps the DOM click fallback', () => {
+  const t = clickable('<button id=t>Go</button>', { rect: [0, 0, 100, 40], hit: () => null });
+  const r = t.core.click({ elementRef: t.ref });
+  assert.equal(r.native, undefined);
+  assert.equal(t.clicks(), 1);
 });
