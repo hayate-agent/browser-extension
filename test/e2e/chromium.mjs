@@ -10,6 +10,7 @@ const ROOT = path.resolve(import.meta.dirname, '../..');
 const PLUGINS = process.env.HAYATE_PLUGINS ?? path.resolve(ROOT, '../hayate-plugins');
 const BIN = process.env.BROWSER_BIN ?? '/Applications/Brave Browser.app/Contents/MacOS/Brave Browser';
 const { BrowserBridge } = await import(path.join(PLUGINS, 'browser-bridge/service.mjs'));
+const { browserTools } = await import(path.join(PLUGINS, 'browser-bridge/index.mjs'));
 const { handleDeviceRequest } = await import(path.join(PLUGINS, 'browser-bridge/http.mjs'));
 const { WebSocketServer } = await import(path.join(PLUGINS, 'agent-link/vendor/websocket.mjs'));
 
@@ -59,6 +60,29 @@ try {
   const pages = await browser.pages(); let text = null;
   for (const p of pages) if (p.url() === siteUrl) text = await p.$eval('#out', e => e.textContent);
   step('page DOM really changed', text === 'Hello Karsten', text);
+  const screenshot = browserTools(bridge).find(tool => tool.name === 'plugin_browser_screenshot');
+  const allowed = await page.evaluate(() => chrome.permissions.contains({ permissions: ['debugger'] }));
+  step('installed test extension has required debugger grant', allowed === true);
+  step('permission UI shows installation-time grant', await page.$eval('#screenshot-status', e => e.textContent === 'Screenshots allowed.'));
+  {
+    for (let i = 0; i < 100 && !bridge.devices('operator')[0]?.capabilities?.includes('screenshot'); i++) await new Promise(r => setTimeout(r, 100));
+    step('debugger grant advertised by connected extension', bridge.devices('operator')[0]?.capabilities?.includes('screenshot') === true);
+    const shot = await screenshot.execute({ tabHandle: opened.tabHandle, requestId: 'e2e-granted' }, { sessionKey: 'task-1' });
+    step('real screenshot returned as native PNG', shot.content?.[1]?.type === 'image' && shot.content[1].mimeType === 'image/png' && shot.content[1].data.startsWith('iVBOR'));
+    const duplicate = JSON.parse(await screenshot.execute({ tabHandle: opened.tabHandle, requestId: 'e2e-granted' }, { sessionKey: 'task-1' }));
+    step('duplicate does not capture again', duplicate.duplicate === true && duplicate.imageAvailable === false);
+    // Puppeteer also attaches to pages: verify our extension released its session
+    // by acquiring a fresh session (an existing extension attachment would reject).
+    const detached = await page.evaluate(async url => {
+      const tab = (await chrome.tabs.query({})).find(tab => tab.url === url);
+      if (!tab) return false;
+      const target = { tabId: tab.id };
+      await chrome.debugger.attach(target, '1.3');
+      await chrome.debugger.detach(target);
+      return true;
+    }, siteUrl);
+    step('debugger detached after screenshot', detached);
+  }
   const stopped = await bridge.stopSession('task-1', opened.browserSessionId);
   step('stop session closes tab', stopped.status === 'completed', stopped.status);
   console.log('RESULT PASS'); process.exitCode = 0;

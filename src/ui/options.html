@@ -1,4 +1,5 @@
 <!doctype html>
+<html lang="en">
 <meta charset="utf-8"><title>Hayate Browser</title>
 <style>body{font:14px system-ui;max-width:32rem;margin:2rem auto}label{display:block;margin:.7rem 0}input{width:100%;padding:.4rem}</style>
 <h1>Hayate Browser</h1>
@@ -10,4 +11,10 @@
   <button>Pair</button> <button type="button" id="unpair">Unpair</button>
 </form>
 <p id="msg"></p>
+<section id="screenshots" hidden>
+  <h2>Screenshots (Chromium)</h2>
+  <p>Chromium requires debugger permission when installing or updating this extension. Hayate attaches only while capturing a screenshot and detaches afterwards. Normal page interaction does not use debug mode.</p>
+  <p id="screenshot-status" role="status"></p>
+</section>
 <script type="module" src="options.js"></script>
+</html>

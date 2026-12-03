@@ -1,5 +1,5 @@
 {
-  "contentDigest": "2afec52e5dc517d8b9b638ed2da6a28e6a1b0a0980789c8e53f5907f823c6296",
+  "contentDigest": "9f60398b83164160b29e26526c465c1f80c6cb9fc7a72131cfacb4e267693749",
   "files": [
     {
       "mode": "100644",
@@ -8,28 +8,33 @@
     },
     {
       "mode": "100644",
+      "path": "LICENSE",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    {
+      "mode": "100644",
       "path": "PUBLIC-SOURCE.json",
-      "sha256": "9927fe94f8c74cba5b1468b3b8f9708d4c479dadeee05d50f318679489feca99"
+      "sha256": "906e7e6fad12ada2f109256f0eaa1747bdfbd2195d8d28ac01275edcdbc7f8cc"
     },
     {
       "mode": "100644",
       "path": "README.md",
-      "sha256": "f0a763ea74bfb036b95a0391a674099198bdc73c9d5d75fd04c4bc217ca5aa8a"
+      "sha256": "fb5e7a4aea25a50509b70584214cc38b31fe2fa92c3d481fa07d382be1670061"
     },
     {
       "mode": "100644",
       "path": "package-lock.json",
-      "sha256": "4dc853e2c34c0cd61a8c04ef43fe7ed50aa0ad62001fa0b98fcbdd7ab6f1d853"
+      "sha256": "11e7c230195a4c3d4879145a731b4cc8f714db2b1ebaa5c89e6df7bbc9625f6d"
     },
     {
       "mode": "100644",
       "path": "package.json",
-      "sha256": "068b2f28714b2f5b30660d92a84f9ea0c0bf3abda4eb788b8a76ed0fc1217072"
+      "sha256": "52a494bf13c80ecf35b2701149f352625ae4d94b96182671cded01572fbc8f8d"
     },
     {
       "mode": "100644",
       "path": "scripts/build.mjs",
-      "sha256": "86ad2463ff9ad26af37f69546793598d72d6318eb83b87546623527da41b15a6"
+      "sha256": "86655e75a8e3c32f324c379cce479939a1893002297740da09e4128cef127422"
     },
     {
       "mode": "100644",
@@ -49,12 +54,12 @@
     {
       "mode": "100644",
       "path": "src/platform/chromium.js",
-      "sha256": "fa810d3c95a8ad852efd81607ff94de1c305cb769e92230b3caf685a001cc60d"
+      "sha256": "a6b3be4cdb162e0a04e0cbda531ed04f54802555b4f053005d4b3ebd28a96e2f"
     },
     {
       "mode": "100644",
       "path": "src/platform/common.js",
-      "sha256": "a2467a58e2c866944f3fccb1964e28890b8bb06f1352a281467c9712939f0a72"
+      "sha256": "f666046b8e41f64135c8e6e6014a66c50a77078ec8d6bb6a0602a312d6083694"
     },
     {
       "mode": "100644",
@@ -64,12 +69,12 @@
     {
       "mode": "100644",
       "path": "src/ui/options.html",
-      "sha256": "f2e14fc78ccf9724820663cfcfa865fac442de864b0fb3fb36c5049bb782a741"
+      "sha256": "78450a6b17a41bcb9468f81ee367610899cabe5897807b5a6e63858b95a38cb8"
     },
     {
       "mode": "100644",
       "path": "src/ui/options.js",
-      "sha256": "35377ee44a3bce9c3df4f071088ddbd123253ba2ae8f5d68a5e1846e2982f883"
+      "sha256": "b4a653de69edd0bd9e20d74336ea90436f011fe1f1b1266f04ccfc7e0066d860"
     },
     {
       "mode": "100644",
@@ -79,12 +84,17 @@
     {
       "mode": "100644",
       "path": "test/bridge-integration.test.mjs",
-      "sha256": "63c6e6b0b423d9d4ff172ac8ca2a6b200140899e9d2ae046fac3a1fe3e9e09a5"
+      "sha256": "9acaefb1e6ab98f02e5d806401531e6039a433dee28540cad6327161dfc5d6f4"
     },
     {
       "mode": "100644",
       "path": "test/build.test.mjs",
-      "sha256": "217414b1ce3422966edee4ee1e3cec914d8f821f295d7ad803fe7db8a3de3b58"
+      "sha256": "0aad55c02e1b608e7f1b97f0fa5e0adb62bee5288439dfbe4055c614b3629edf"
+    },
+    {
+      "mode": "100644",
+      "path": "test/chromium-screenshot.test.mjs",
+      "sha256": "a5f24ebefc9fd24c0e441399e9c4fc68d4574e7d2559d14f78931620d01944bd"
     },
     {
       "mode": "100644",
@@ -94,15 +104,25 @@
     {
       "mode": "100644",
       "path": "test/e2e/chromium.mjs",
-      "sha256": "773fc37403ee61b63d093f9c4ff9dc379b6a4f7b627d9ecc8e1409b689fef009"
+      "sha256": "00c0d5e2652b91e0b1938d35836be903b3a63884b4327064ff1d1d0bf0ee5152"
     },
     {
       "mode": "100644",
       "path": "test/e2e/firefox.mjs",
       "sha256": "fe62ca06f0bd78de542ea4f3ce7bd710dcc74259e71281b4f70f898328e8c31c"
+    },
+    {
+      "mode": "100644",
+      "path": "test/options-approve.test.mjs",
+      "sha256": "a6f2140cc1ad42ca16627bced2e46f98f914b95f455fd26fc4278d7a981c09d1"
+    },
+    {
+      "mode": "100644",
+      "path": "test/screenshot-permission.test.mjs",
+      "sha256": "d5d14f60cf5ea2a0b37ee43e61d804beb54690830a8637bd4cedbf307117d1ad"
     }
   ],
   "historyPolicy": "fresh public snapshot; no private ancestry or source author metadata",
   "schema": 1,
-  "sourceSHA": "08dc847cb228a4b0af03dc3d3c765516bd75bdc3"
+  "sourceSHA": "19f111f0d47ee9dce68b99cac14207c54653d678"
 }
