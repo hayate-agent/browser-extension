@@ -76,6 +76,18 @@ test('pairing claim + connect: ticket in subprotocol (not URL), hello/welcome, c
   assert.equal((await storage.get('device')).credential, 'CRED');
 });
 
+test('release build identity is reported in hello after reconnect without changing pairing', async t => {
+  const { s, agent } = await ready(t);
+  agent.buildId = 'a'.repeat(64);
+  await agent.pair(s.origin, 'C', 'L');
+  await agent.start(); await until(() => agent.epoch === 'c_1');
+  s.sockets()[0].terminate();
+  await until(() => agent.epoch === 'c_2');
+  assert.deepEqual(s.seen.hello.map(frame => frame.buildId), [agent.buildId, agent.buildId]);
+  assert.equal(s.seen.claims.length, 1);
+  assert.equal(Object.hasOwn(s.seen.claims[0].device, 'buildId'), false);
+});
+
 test('plain http to a non-loopback agent is refused', async t => {
   const { agent } = await ready(t);
   await assert.rejects(agent.pair('http://agent.example', 'X', 'n'), { code: 'INVALID' });
