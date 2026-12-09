@@ -1,3 +1,4 @@
+/// <reference path="./build-globals.d.ts" />
 // Chromium-only: MV3 service worker. CDP requires installation-time debugger permission; attachment is limited to capture.
 import { BridgeAgent } from '../core/agent.js';
 import { makePlatform, wireBackground, storageOf } from './common.js';
@@ -104,4 +105,5 @@ platform.dom = async (tabId, op, args) => {
 };
 
 const agent = new BridgeAgent({ platform, storage: storageOf(api), fetch: globalThis.fetch.bind(globalThis), WebSocket: globalThis.WebSocket, browser: 'chromium', version: navigator.userAgent.match(/Chrome\/([\d.]+)/)?.[1] ?? '' });
+if (typeof __HAYATE_BROWSER_BUILD_ID__ !== 'undefined') agent.buildId = __HAYATE_BROWSER_BUILD_ID__;
 wireBackground(api, agent, { keepAlive: true, capabilityPermission: 'debugger' });

@@ -12,6 +12,7 @@ export class AgentError extends Error {
 }
 
 export class BridgeAgent {
+  /** @type {string | undefined} */ buildId;
   /** @type {any} */ platform; /** @type {any} */ storage; /** @type {any} */ fetch; /** @type {any} */ WebSocket;
   /** @type {string} */ browser; /** @type {string} */ version; /** @type {any} */ setTimeout; /** @type {any} */ clearTimeout; /** @type {any} */ onStatus;
   /**
@@ -80,7 +81,8 @@ export class BridgeAgent {
     this.socket = ws; this.epoch = undefined;
     ws.addEventListener('open', async () => {
       const receipts = (await this.storage.get('receipts') ?? []).filter(r => TERMINAL.has(r.status)).map(({ requestId, status, result, error }) => ({ requestId, status, result, error }));
-      ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, browser: this.browser, capabilities: await this.platform.capabilities(), receipts }));
+      ws.send(JSON.stringify({ type: 'hello', v: PROTOCOL_VERSION, browser: this.browser, capabilities: await this.platform.capabilities(), receipts,
+        ...(/^[a-f0-9]{64}$/.test(this.buildId ?? '') ? { buildId: this.buildId } : {}) }));
     });
     ws.addEventListener('message', event => { void this.#message(ws, String(event.data)).catch(() => {}); });
     ws.addEventListener('close', event => {

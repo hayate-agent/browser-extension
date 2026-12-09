@@ -5,6 +5,9 @@ import { execFileSync } from 'node:child_process';
 import path from 'node:path';
 
 const root = path.resolve(import.meta.dirname, '..');
+// An optional release identity supplied by the packaging build, not a browser version.
+const buildId = process.env.HAYATE_BROWSER_BUILD_ID ?? '';
+if (buildId && !/^[a-f0-9]{64}$/.test(buildId)) throw Error('Invalid HAYATE_BROWSER_BUILD_ID');
 const pkg = JSON.parse(await readFile(path.join(root, 'package.json'), 'utf8'));
 const common = {
   manifest_version: 3, name: 'Hayate Browser', version: pkg.version,
@@ -23,7 +26,8 @@ export const manifests = {
 for (const target of Object.keys(manifests)) {
   const out = path.join(root, 'dist', target);
   await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
-  await build({ entryPoints: { background: path.join(root, 'src/platform', target + '.js') }, outdir: out, bundle: true, format: 'esm', target: 'es2022', logLevel: 'warning' });
+  await build({ entryPoints: { background: path.join(root, 'src/platform', target + '.js') }, outdir: out, bundle: true, format: 'esm', target: 'es2022', logLevel: 'warning',
+    define: { __HAYATE_BROWSER_BUILD_ID__: JSON.stringify(buildId) } });
   await build({ entryPoints: { content: path.join(root, 'src/content.js'), options: path.join(root, 'src/ui/options.js') }, outdir: out, bundle: true, format: 'iife', target: 'es2022', logLevel: 'warning' });
   await cp(path.join(root, 'src/ui/options.html'), path.join(out, 'options.html'));
   await cp(path.join(root, 'LICENSE'), path.join(out, 'LICENSE'));
