@@ -1,5 +1,5 @@
 {
-  "contentDigest": "fd4efa6c407b72bab01fd9c9d5ec86866062972854b6921a3cf6f5e0995d6329",
+  "contentDigest": "26fc067965dea2ae25158349da0e12c59728f71dcfaf9317eeeebed65dca12df",
   "files": [
     {
       "mode": "100644",
@@ -14,7 +14,7 @@
     {
       "mode": "100644",
       "path": "PUBLIC-SOURCE.json",
-      "sha256": "498d0e69c11b4d3bdafa4a36e960b7ff980a57cabb795bf684ef869ed57f4376"
+      "sha256": "ab1da8a25ee90a4975fe977d86ad8077e166e35c88aaf2c238fb3d1cb29720d7"
     },
     {
       "mode": "100644",
@@ -134,5 +134,5 @@
   ],
   "historyPolicy": "fresh public snapshot; no private ancestry or source author metadata",
   "schema": 1,
-  "sourceSHA": "b249e53af5f8d8e427ed53398f2368e1aa7089b0"
+  "sourceSHA": "755537cf26f78048017d5f5d0c59454907f5300c"
 }
