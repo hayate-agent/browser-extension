@@ -41,13 +41,14 @@ async function stub(t, { approved = true } = {}) {
 }
 
 function fakePlatform() {
-  const calls = []; let next = 10;
+  const calls = []; const tabs = new Set([99]); let next = 10;
   return {
     calls,
     capabilities: async () => ['dom'],
-    tabExists: async () => true,
-    openTab: async url => { calls.push(['open', url]); return next++; },
-    closeTab: async id => { calls.push(['close', id]); },
+    tabs,
+    tabExists: async id => tabs.has(id),
+    openTab: async (url, own) => { calls.push(['open', url]); const id = next++; tabs.add(id); await own(id); return id; },
+    closeTab: async id => { calls.push(['close', id]); tabs.delete(id); },
     navigate: async (id, url) => { calls.push(['navigate', id, url]); return { url }; },
     history: async () => ({}),
     dom: async (id, op, args) => { calls.push(['dom', id, op, args]); return { url: 'https://x.example/', title: 'X', documentId: 'd_1', op }; },
@@ -86,6 +87,36 @@ test('release build identity is reported in hello after reconnect without changi
   assert.deepEqual(s.seen.hello.map(frame => frame.buildId), [agent.buildId, agent.buildId]);
   assert.equal(s.seen.claims.length, 1);
   assert.equal(Object.hasOwn(s.seen.claims[0].device, 'buildId'), false);
+});
+
+test('idle sweep works disconnected, retries failed closes and never closes a personal tab', async t => {
+  const { agent, platform, storage } = await ready(t);
+  platform.tabs.add(10);
+  platform.tabs.add(11);
+  await storage.set('tabs', { idle: { tabId: 10, lastActivity: 0 }, used: { tabId: 11, lastActivity: 0 } });
+  await agent.touchTab(11);
+  await agent.touchTab(99);
+  const close = platform.closeTab;
+  platform.closeTab = async () => { throw Error('temporary close failure'); };
+  await agent.sweepTabs();
+  assert.ok((await storage.get('tabs')).idle);
+  platform.closeTab = close;
+  await agent.sweepTabs();
+  assert.deepEqual([...platform.tabs].sort(), [11, 99]);
+  await agent.forgetTab(11);
+  assert.deepEqual(Object.keys(await storage.get('tabs')), []);
+});
+
+test('a failed initial snapshot cannot strand a task tab', async t => {
+  const { s, agent, platform, storage } = await ready(t);
+  platform.dom = async () => { throw Object.assign(Error('no content'), { code: 'NO_CONTENT_SCRIPT' }); };
+  await agent.pair(s.origin, 'C', 'L'); await agent.start(); await until(() => agent.status === 'connected');
+  s.command(s.sockets()[0], { requestId: 'failed-open', operation: 'open', tabHandle: 'test', args: { url: 'https://x.example/' } });
+  const result = () => s.seen.frames.find(f => f.type === 'result' && f.requestId === 'failed-open');
+  await until(result);
+  assert.equal(result().error.code, 'NO_CONTENT_SCRIPT');
+  assert.deepEqual([...platform.tabs], [99]);
+  assert.deepEqual(Object.keys(await storage.get('tabs')), []);
 });
 
 test('plain http to a non-loopback agent is refused', async t => {

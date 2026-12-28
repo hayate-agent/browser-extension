@@ -1,5 +1,5 @@
 {
-  "contentDigest": "26fc067965dea2ae25158349da0e12c59728f71dcfaf9317eeeebed65dca12df",
+  "contentDigest": "303702867ef39c548c9dc22a9f5ebfdd0e95e0e11ab4caef57c15a5b84a72e15",
   "files": [
     {
       "mode": "100644",
@@ -14,12 +14,12 @@
     {
       "mode": "100644",
       "path": "PUBLIC-SOURCE.json",
-      "sha256": "ab1da8a25ee90a4975fe977d86ad8077e166e35c88aaf2c238fb3d1cb29720d7"
+      "sha256": "802b584e725cf7828b2a63fbc20770a928330cb8ec4810795ed18d64d5c0c942"
     },
     {
       "mode": "100644",
       "path": "README.md",
-      "sha256": "508d70cce50851134b12a2d04d9aa0f68a5cdec4c23e01bc0a936446f4d4ce8b"
+      "sha256": "36ce48d829c663d91ede826574ffa5cb5fc60cbf39779c7d3356470061dc021e"
     },
     {
       "mode": "100644",
@@ -29,12 +29,17 @@
     {
       "mode": "100644",
       "path": "package.json",
-      "sha256": "52a494bf13c80ecf35b2701149f352625ae4d94b96182671cded01572fbc8f8d"
+      "sha256": "7e725f3ead5e2995f0a2fbb288755e63d3e8904ad569915f5b867e2de42385f7"
     },
     {
       "mode": "100644",
       "path": "scripts/build.mjs",
-      "sha256": "9bdce362b0bbe73e202485e32c68036c4637551f88584577c11ce6dcdbb16569"
+      "sha256": "64309e39a9fdcc9448fdb1755eef56151a9a087a937f35f4302ad3efbdc41dac"
+    },
+    {
+      "mode": "100644",
+      "path": "src/activity.js",
+      "sha256": "e2e75a60955ae425d801ab1c0baffb271c577598831b9705788d8769292888af"
     },
     {
       "mode": "100644",
@@ -44,7 +49,7 @@
     {
       "mode": "100644",
       "path": "src/core/agent.js",
-      "sha256": "37de5d10b4475c7191323731c4831154db21a2e6123f59d83545c007f3eaad01"
+      "sha256": "ef9cd8334791da0aaaed50c1ce06b36a8df83fc9ebae2f47685c6a3fca71cfc1"
     },
     {
       "mode": "100644",
@@ -64,7 +69,7 @@
     {
       "mode": "100644",
       "path": "src/platform/common.js",
-      "sha256": "2cc6561dc63314291623ee7c9a5f6811847cd53936ed10ecf500cc37d52571c5"
+      "sha256": "fc26c9eb4b6c35d34c39829646c1c012d117987cdefe06ca3c07d8b0646a9595"
     },
     {
       "mode": "100644",
@@ -84,17 +89,17 @@
     {
       "mode": "100644",
       "path": "test/agent.test.mjs",
-      "sha256": "49a5e2e8803a08fcfdc73800f651c6a76e789a69a1c6fb9e69b2ae294edae652"
+      "sha256": "7556678225d574f26e45b55fe17e557bb4678f55986089532a0e05a72cf065bc"
     },
     {
       "mode": "100644",
       "path": "test/bridge-integration.test.mjs",
-      "sha256": "9acaefb1e6ab98f02e5d806401531e6039a433dee28540cad6327161dfc5d6f4"
+      "sha256": "e8cd43418cbcc05c3e1e3637db225817e3fe208f5530d9d73355f4bf795ffd3e"
     },
     {
       "mode": "100644",
       "path": "test/build.test.mjs",
-      "sha256": "0aad55c02e1b608e7f1b97f0fa5e0adb62bee5288439dfbe4055c614b3629edf"
+      "sha256": "4dc469445ad8f6ce9e4a8b8d4d0bc80e0bfc2fa137d73e9ad49db4823a4d4853"
     },
     {
       "mode": "100644",
@@ -109,7 +114,7 @@
     {
       "mode": "100644",
       "path": "test/e2e/chromium.mjs",
-      "sha256": "00c0d5e2652b91e0b1938d35836be903b3a63884b4327064ff1d1d0bf0ee5152"
+      "sha256": "c568a97b6dfef1a3c44b412fa0945001f40b6a11cad3f2aa3192e2be5b6ccff8"
     },
     {
       "mode": "100644",
@@ -124,7 +129,7 @@
     {
       "mode": "100644",
       "path": "test/platform-focus.test.mjs",
-      "sha256": "aefd8c6cf035c4a37b64b45df34478fb7d7f94b4adee7aadf2a0948ffe2f1fc3"
+      "sha256": "9a6a5a502292c29637998d1d7c37e7ff6e18ba203e0f4750cfdcb798a8357b61"
     },
     {
       "mode": "100644",
@@ -134,5 +139,5 @@
   ],
   "historyPolicy": "fresh public snapshot; no private ancestry or source author metadata",
   "schema": 1,
-  "sourceSHA": "755537cf26f78048017d5f5d0c59454907f5300c"
+  "sourceSHA": "574641456ef8cef2e9430ce4dfdb35c544cc0e00"
 }
