@@ -14,7 +14,9 @@ const common = {
   description: 'Lets a paired Hayate agent drive task tabs in this browser.',
   permissions: ['tabs', 'storage', 'alarms'],
   host_permissions: ['http://*/*', 'https://*/*'],
-  content_scripts: [{ matches: ['http://*/*', 'https://*/*'], js: ['content.js'], run_at: 'document_idle', all_frames: false }],
+  content_scripts: [{ matches: ['http://*/*', 'https://*/*'], js: ['content.js'], run_at: 'document_idle', all_frames: false },
+    // Activity only. DOM commands stay in the top frame, which alone may answer them.
+    { matches: ['http://*/*', 'https://*/*'], js: ['activity.js'], run_at: 'document_start', all_frames: true, match_about_blank: true }],
   options_ui: { page: 'options.html', open_in_tab: true },
 };
 export const manifests = {
@@ -28,7 +30,7 @@ for (const target of Object.keys(manifests)) {
   await rm(out, { recursive: true, force: true }); await mkdir(out, { recursive: true });
   await build({ entryPoints: { background: path.join(root, 'src/platform', target + '.js') }, outdir: out, bundle: true, format: 'esm', target: 'es2022', logLevel: 'warning',
     define: { __HAYATE_BROWSER_BUILD_ID__: JSON.stringify(buildId) } });
-  await build({ entryPoints: { content: path.join(root, 'src/content.js'), options: path.join(root, 'src/ui/options.js') }, outdir: out, bundle: true, format: 'iife', target: 'es2022', logLevel: 'warning' });
+  await build({ entryPoints: { content: path.join(root, 'src/content.js'), activity: path.join(root, 'src/activity.js'), options: path.join(root, 'src/ui/options.js') }, outdir: out, bundle: true, format: 'iife', target: 'es2022', logLevel: 'warning' });
   await cp(path.join(root, 'src/ui/options.html'), path.join(out, 'options.html'));
   await cp(path.join(root, 'LICENSE'), path.join(out, 'LICENSE'));
   await writeFile(path.join(out, 'manifest.json'), JSON.stringify(manifests[target], null, 2) + '\n');

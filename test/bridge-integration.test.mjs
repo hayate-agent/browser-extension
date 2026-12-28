@@ -40,7 +40,8 @@ test('real bridge: pair → approve → open → snapshot → fill → click →
       captures++;
       return { mime: 'image/png', base64: png };
     },
-    openTab: async url => { const dom = new JSDOM(html, { url, pretendToBeVisual: true }); const id = nextTab++; pages.set(id, { dom, core: new DomCore(dom.window) });
+    openTab: async (url, own) => { const dom = new JSDOM(html, { url, pretendToBeVisual: true }); const id = nextTab++; pages.set(id, { dom, core: new DomCore(dom.window) });
+      await own(id);
       dom.window.document.getElementById('b').addEventListener('click', () => { dom.window.document.getElementById('out').textContent = 'Hello ' + dom.window.document.getElementById('n').value; }); return id; },
     closeTab: async id => { pages.delete(id); }, navigate: async () => ({}), history: async () => ({}),
     dom: (id, op, args) => pages.get(id).core.handle(op, args),

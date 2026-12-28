@@ -14,11 +14,17 @@ export function makePlatform(api, extra = {}) {
   const platform = {
     async capabilities() { return ['dom', ...(await (extra.capabilities?.() ?? []))]; },
     async tabExists(tabId) { try { await api.tabs.get(tabId); return true; } catch { return false; } },
-    async openTab(url) {
+    async openTab(url, own = async id => {}) {
       const tab = await api.tabs.create({ url, active: true });
-      if (tab.windowId !== undefined && api.windows?.update) await api.windows.update(tab.windowId, { focused: true });
-      await loaded(tab.id);
+      // Record ownership before focus/readiness can fail or suspend the worker.
+      try { await own(tab.id); }
+      catch (error) { await api.tabs.remove(tab.id).catch(() => {}); throw error; }
       return tab.id;
+    },
+    async prepareTab(tabId) {
+      const tab = await api.tabs.get(tabId);
+      if (tab.windowId !== undefined && api.windows?.update) await api.windows.update(tab.windowId, { focused: true });
+      await loaded(tabId);
     },
     async closeTab(tabId) { await api.tabs.remove(tabId); },
     async navigate(tabId, url) { await api.tabs.update(tabId, { url }); await loaded(tabId); return platform.dom(tabId, 'snapshot', {}); },
@@ -54,11 +60,25 @@ export function wireBackground(api, agent, { keepAlive = false, capabilityPermis
   api.permissions?.onRemoved?.addListener(permissionsChanged);
   api.runtime.onStartup?.addListener(run);
   api.runtime.onInstalled?.addListener(run);
-  if (keepAlive && api.alarms) {
-    api.alarms.create('hayate-keepalive', { periodInMinutes: 0.5 });
-    api.alarms.onAlarm.addListener(() => { if (agent.running && !agent.socket) run(); });
+  if (api.alarms) {
+    const idleAlarm = 'hayate-task-tab-cleanup';
+    api.alarms.onAlarm.addListener(alarm => {
+      if (alarm.name === idleAlarm) void agent.sweepTabs().catch(() => {});
+      if (alarm.name === 'hayate-keepalive' && agent.running && !agent.socket) run();
+    });
+    const ensureAlarm = async () => {
+      if (!await api.alarms.get(idleAlarm)) await api.alarms.create(idleAlarm, { periodInMinutes: 1 });
+    };
+    void ensureAlarm().catch(() => {});
+    if (keepAlive) api.alarms.create('hayate-keepalive', { periodInMinutes: 0.5 });
   }
+  api.tabs?.onRemoved?.addListener(id => { void agent.forgetTab(id).catch(() => {}); });
+  api.tabs?.onActivated?.addListener(({ tabId }) => { void agent.touchTab(tabId).catch(() => {}); });
   api.runtime.onMessage.addListener((message, sender) => {
+    if (sender.id === api.runtime.id && message?.hayate === 'tab-activity' && Number.isInteger(sender.tab?.id)) {
+      void agent.touchTab(sender.tab.id).catch(() => {});
+      return undefined;
+    }
     // Only extension pages (options/popup, possibly opened in a tab) may talk to the agent: content scripts report the web page URL as sender.url, so the extension origin check excludes them.
     if (sender.id !== api.runtime.id || message?.hayate !== 'ui' || !String(sender.url ?? '').startsWith(api.runtime.getURL('/'))) return undefined;
     const answer = (async () => {
@@ -74,6 +94,11 @@ export function wireBackground(api, agent, { keepAlive = false, capabilityPermis
 }
 
 export const storageOf = api => ({
-  get: async key => (await api.storage.local.get(key))[key],
-  set: async (key, value) => { if (value === undefined) await api.storage.local.remove(key); else await api.storage.local.set({ [key]: value }); },
+  // Tab IDs are only authoritative in the current browser session. Never use
+  // the old disk-backed IDs to close a tab after a browser restart.
+  get: async key => (await (key === 'tabs' ? api.storage.session : api.storage.local).get(key))[key],
+  set: async (key, value) => {
+    const storage = key === 'tabs' ? api.storage.session : api.storage.local;
+    if (value === undefined) await storage.remove(key); else await storage.set({ [key]: value });
+  },
 });

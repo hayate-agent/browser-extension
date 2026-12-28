@@ -12,6 +12,7 @@ A WebExtension for Hayate browser automation, supporting Chromium MV3 and Firefo
 | `src/platform/chromium.js` | Chromium service worker, native CDP input and screenshot adapter. See the screenshot limitation below. |
 | `src/platform/firefox.js` | Firefox event page; DOM operations only. |
 | `src/content.js` | Accepts structured messages only; does not execute arbitrary supplied JavaScript. |
+| `src/activity.js` | Runs in every frame and reports only that real user input occurred, never values, URLs or text. |
 | `src/ui/options.*` | Pairing (agent URL, code and device name), connection status and screenshot permission UI. |
 
 ## Screenshot support
@@ -32,7 +33,9 @@ Archives: `hayate-browser-chromium-0.1.0.zip` and `hayate-browser-firefox-0.1.0.
 
 The device credential is stored only in the background context (`storage.local`), never in the content script. Commands are accepted only on the socket and connection epoch on which they arrived. The extension controls only tabs it opened for the corresponding `browserSessionId`.
 
-Known request IDs return receipts rather than executing again. An interrupted operation with an uncertain result reports `OUTCOME_UNKNOWN`. Pages open in background tabs. Only HTTP(S) URLs are supported; unencrypted HTTP agent connections are restricted to loopback.
+Known request IDs return receipts rather than executing again. An interrupted operation with an uncertain result reports `OUTCOME_UNKNOWN`. Only HTTP(S) URLs are supported; unencrypted HTTP agent connections are restricted to loopback.
+
+Tabs opened by the extension are closed after 15 minutes without a successful Bridge command or local user interaction. A browser alarm checks once a minute, including while the agent is disconnected. Input inside embedded frames counts as interaction. Manual browser tabs are never enrolled. Successful polling can keep one working tab open; failed polls do not extend its lifetime. Ownership survives extension worker sleep, not a full browser restart or extension reload: restored or legacy tabs are left alone because their ownership cannot be verified.
 
 ## Build and test
 

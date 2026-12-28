@@ -6,6 +6,7 @@ export const SUBPROTOCOL = 'hayate.browser.v1';
 const TERMINAL = new Set(['completed', 'failed']);
 const DOM_OPS = new Set(['snapshot', 'click', 'fill', 'select', 'press', 'scroll', 'wait']);
 const MAX_RECEIPTS = 200;
+const TAB_IDLE_MS = 15 * 60_000;
 
 export class AgentError extends Error {
   constructor(code, message) { super(message); this.code = code; }
@@ -24,6 +25,8 @@ export class BridgeAgent {
     this.status = 'unpaired';  // unpaired | pending | connecting | connected | revoked | offline
     this.epoch = undefined; this.socket = undefined; this.running = false; this.backoff = 1000; this.timer = undefined;
     this.inflight = new Set();
+    this.tabQueue = Promise.resolve();
+    this.receiptQueue = Promise.resolve();
   }
 
   #set(status) { this.status = status; this.onStatus(status); }
@@ -44,7 +47,16 @@ export class BridgeAgent {
     return { pairingId: body.pairingId, status: body.status };
   }
 
-  async unpair() { this.stop(); await this.storage.set('device', undefined); await this.storage.set('receipts', []); await this.storage.set('tabs', {}); this.#set('unpaired'); }
+  async unpair() {
+    this.stop();
+    await this.#withTabs(async () => {
+      await this.storage.set('device', undefined);
+      await this.storage.set('receipts', []);
+      const tabs = await this.#tabs();
+      for (const handle of Object.keys(tabs)) await this.#closeTab(tabs, handle).catch(() => {});
+    });
+    this.#set('unpaired');
+  }
 
   async start() {
     this.running = true;
@@ -101,10 +113,14 @@ export class BridgeAgent {
   }
 
   async #receipts() { return (await this.storage.get('receipts')) ?? []; }
-  async #putReceipt(receipt) {
-    const list = (await this.#receipts()).filter(r => r.requestId !== receipt.requestId);
-    list.push(receipt);
-    await this.storage.set('receipts', list.slice(-MAX_RECEIPTS));
+  #putReceipt(receipt) {
+    const write = this.receiptQueue.then(async () => {
+      const list = (await this.#receipts()).filter(r => r.requestId !== receipt.requestId);
+      list.push(receipt);
+      await this.storage.set('receipts', list.slice(-MAX_RECEIPTS));
+    });
+    this.receiptQueue = write.catch(() => {});
+    return write;
   }
 
   #send(ws, frame) { if (ws.readyState === 1) ws.send(JSON.stringify(frame)); }
@@ -114,65 +130,136 @@ export class BridgeAgent {
     if (frame.v !== PROTOCOL_VERSION || frame.connectionEpoch !== this.epoch || typeof frame.requestId !== 'string') return;
     const { requestId } = frame;
     if (this.inflight.has(requestId)) return;                  // already running: do not start a second time
-    const known = (await this.#receipts()).find(r => r.requestId === requestId);
-    if (known) {                                               // replay of a known command: answer from the receipt, never execute again
-      if (TERMINAL.has(known.status)) this.#send(ws, { type: 'result', requestId, status: known.status, result: known.result, error: known.error });
-      else this.#send(ws, { type: 'result', requestId, status: 'failed', error: { code: 'OUTCOME_UNKNOWN', message: 'Command was accepted before a restart; outcome unknown. Take a fresh snapshot' } });
-      return;
-    }
-    const fail = (code, message) => this.#send(ws, { type: 'result', requestId, status: 'failed', error: { code, message } });
-    if (Date.parse(frame.deadline) <= Date.now()) return fail('DEADLINE_PASSED', 'Deadline passed; not executed');
     this.inflight.add(requestId);
     try {
+      const known = (await this.#receipts()).find(r => r.requestId === requestId);
+      if (known) { // Never execute a replay of a known command.
+        if (TERMINAL.has(known.status)) this.#send(ws, { type: 'result', requestId, status: known.status, result: known.result, error: known.error });
+        else this.#send(ws, { type: 'result', requestId, status: 'failed', error: { code: 'OUTCOME_UNKNOWN', message: 'Command was accepted before a restart; outcome unknown. Take a fresh snapshot' } });
+        return;
+      }
+      if (Date.parse(frame.deadline) <= Date.now()) return this.#send(ws, { type: 'result', requestId, status: 'failed', error: { code: 'DEADLINE_PASSED', message: 'Deadline passed; not executed' } });
       await this.#putReceipt({ requestId, status: 'accepted', operation: frame.operation });  // persisted before anything executes
       this.#send(ws, { type: 'accepted', requestId });
       let outcome;
-      try { outcome = { status: 'completed', result: await this.#execute(frame) }; }
+      try {
+        const result = await this.#withTabs(() => {
+          if (ws !== this.socket || frame.connectionEpoch !== this.epoch || Date.parse(frame.deadline) <= Date.now()) {
+            throw new AgentError('NO_LONGER_CURRENT', 'Connection or deadline changed before execution');
+          }
+          return this.#execute(frame);
+        });
+        outcome = { status: 'completed', result };
+      }
       catch (error) { outcome = { status: 'failed', error: { code: String(error?.code ?? 'ERROR'), message: String(error?.message ?? error).slice(0, 300) } }; }
       await this.#putReceipt({ requestId, operation: frame.operation, ...outcome });
       this.#send(ws, { type: 'result', requestId, ...outcome });
     } finally { this.inflight.delete(requestId); }
   }
 
-  async #tab(frame) {
-    const tabs = (await this.storage.get('tabs')) ?? {};
-    const tab = tabs[frame.tabHandle];
-    // Only tabs this extension opened for exactly this browser session are controllable.
-    if (!tab || tab.browserSessionId !== frame.browserSessionId) throw new AgentError('UNKNOWN_TAB', 'Tab is not a task tab of this session');
-    if (!await this.platform.tabExists(tab.tabId)) throw new AgentError('TAB_GONE', 'Tab no longer exists');
-    return tab;
+  #withTabs(work) {
+    const result = this.tabQueue.then(work);
+    this.tabQueue = result.catch(() => {});
+    return result;
+  }
+
+  async #tabs() { return Object.assign(Object.create(null), await this.storage.get('tabs')); }
+
+  async #closeTab(tabs, handle) {
+    const { tabId } = tabs[handle];
+    try { await this.platform.closeTab(tabId); }
+    catch (error) { if (await this.platform.tabExists(tabId)) throw error; }
+    delete tabs[handle];
+    await this.storage.set('tabs', tabs);
+  }
+
+  sweepTabs(now = Date.now()) {
+    return this.#withTabs(async () => {
+      const tabs = await this.#tabs();
+      for (const [handle, tab] of Object.entries(tabs)) {
+        if (now - tab.lastActivity >= TAB_IDLE_MS) await this.#closeTab(tabs, handle).catch(() => {});
+      }
+    });
+  }
+
+  forgetTab(tabId) {
+    return this.#withTabs(async () => {
+      const tabs = await this.#tabs();
+      const handle = Object.keys(tabs).find(key => tabs[key].tabId === tabId);
+      if (handle === undefined) return;
+      delete tabs[handle];
+      await this.storage.set('tabs', tabs);
+    });
+  }
+
+  touchTab(tabId) {
+    return this.#withTabs(async () => {
+      const tabs = await this.#tabs();
+      const tab = Object.values(tabs).find(tab => tab.tabId === tabId);
+      if (!tab) return;
+      tab.lastActivity = Date.now();
+      await this.storage.set('tabs', tabs);
+    });
   }
 
   /** @param {{ operation: string, args?: any, tabHandle?: string, browserSessionId?: string }} frame */
   async #execute({ operation, args = {}, tabHandle, browserSessionId }) {
     const p = this.platform;
+    const tabs = await this.#tabs();
     if (operation === 'open') {
-      if (!tabHandle) throw new AgentError('INVALID', 'open needs a tabHandle');
+      if (!tabHandle || !browserSessionId) throw new AgentError('INVALID', 'open needs a tabHandle and session');
+      if (tabs[tabHandle]) throw new AgentError('TAB_EXISTS', 'Tab handle is already in use');
       const url = new URL(args.url); if (!['http:', 'https:'].includes(url.protocol)) throw new AgentError('INVALID', 'Only http(s) URLs');
-      const tabId = await p.openTab(url.href);                  // background tab, no focus steal
-      const tabs = (await this.storage.get('tabs')) ?? {}; tabs[tabHandle] = { tabId, browserSessionId };
-      await this.storage.set('tabs', tabs);
-      return p.dom(tabId, 'snapshot', {});
+      const own = async tabId => {
+        tabs[tabHandle] = { tabId, browserSessionId, lastActivity: Date.now() };
+        await this.storage.set('tabs', tabs);
+      };
+      try {
+        const tabId = await p.openTab(url.href, own);
+        await p.prepareTab?.(tabId);
+        return await this.#opened(tabId);
+      } catch (error) {
+        if (tabs[tabHandle]) await this.#closeTab(tabs, tabHandle).catch(() => {});
+        throw error;
+      }
     }
     if (operation === 'stop') {
-      const tabs = (await this.storage.get('tabs')) ?? {};
-      for (const [handle, tab] of Object.entries(tabs)) if (tab.browserSessionId === browserSessionId) { await p.closeTab(tab.tabId).catch(() => {}); delete tabs[handle]; }
-      await this.storage.set('tabs', tabs);
+      let failure;
+      for (const [handle, tab] of Object.entries(tabs)) {
+        if (tab.browserSessionId === browserSessionId) await this.#closeTab(tabs, handle).catch(error => { failure = error; });
+      }
+      if (failure) throw failure;
       return { stopped: true };
     }
-    const tab = await this.#tab({ tabHandle, browserSessionId });
-    if (DOM_OPS.has(operation)) return p.dom(tab.tabId, operation, args);
-    if (operation === 'navigate') {
-      const url = new URL(args.url); if (!['http:', 'https:'].includes(url.protocol)) throw new AgentError('INVALID', 'Only http(s) URLs');
-      return p.navigate(tab.tabId, url.href);
-    }
-    if (operation === 'back' || operation === 'forward') return p.history(tab.tabId, operation);
-    if (operation === 'screenshot') return p.screenshot(tab.tabId);
+    const tab = tabs[tabHandle];
+    // Only tabs this extension opened for exactly this browser session are controllable.
+    if (!tab || tab.browserSessionId !== browserSessionId) throw new AgentError('UNKNOWN_TAB', 'Tab is not a task tab of this session');
     if (operation === 'close') {
-      await p.closeTab(tab.tabId);
-      const tabs = (await this.storage.get('tabs')) ?? {}; delete tabs[tabHandle]; await this.storage.set('tabs', tabs);
+      await this.#closeTab(tabs, tabHandle);
       return { closed: true };
     }
-    throw new AgentError('UNSUPPORTED', 'Unsupported operation: ' + operation);
+    if (!await p.tabExists(tab.tabId)) {
+      delete tabs[tabHandle];
+      await this.storage.set('tabs', tabs);
+      throw new AgentError('TAB_GONE', 'Tab no longer exists');
+    }
+    let work;
+    if (DOM_OPS.has(operation)) work = () => p.dom(tab.tabId, operation, args);
+    else if (operation === 'navigate') {
+      const url = new URL(args.url); if (!['http:', 'https:'].includes(url.protocol)) throw new AgentError('INVALID', 'Only http(s) URLs');
+      work = () => p.navigate(tab.tabId, url.href);
+    } else if (operation === 'back' || operation === 'forward') work = () => p.history(tab.tabId, operation);
+    else if (operation === 'screenshot') work = () => p.screenshot(tab.tabId);
+    else throw new AgentError('UNSUPPORTED', 'Unsupported operation: ' + operation);
+    const result = await work();
+    // Failed polls must not keep an unusable tab alive forever.
+    tab.lastActivity = Date.now();
+    await this.storage.set('tabs', tabs);
+    return result;
+  }
+
+  async #opened(tabId) {
+    const p = this.platform;
+    return p.dom(tabId, 'snapshot', {});
   }
 }

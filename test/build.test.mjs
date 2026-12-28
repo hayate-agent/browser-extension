@@ -15,7 +15,7 @@ test('chromium build: MV3 service worker, required debugger (CDP), all reference
   assert.ok(!m.optional_permissions, 'Chromium does not allow optional debugger permission');
   assert.ok(m.permissions.includes('debugger'), 'Screenshot support requires installation-time debugger permission');
   assert.ok(!m.browser_specific_settings);
-  for (const f of ['background.js', 'content.js', 'options.html', 'options.js']) await access(path.join(root, 'dist/chromium', f));
+  for (const f of ['background.js', 'content.js', 'activity.js', 'options.html', 'options.js']) await access(path.join(root, 'dist/chromium', f));
 });
 
 test('firefox build: MV3 event page, gecko id, no CDP, all referenced files exist', async () => {
@@ -25,7 +25,7 @@ test('firefox build: MV3 event page, gecko id, no CDP, all referenced files exis
   assert.ok(!m.background.service_worker);
   assert.ok(m.browser_specific_settings.gecko.id);
   assert.ok(!m.optional_permissions && !m.permissions.includes('debugger'));
-  for (const f of ['background.js', 'content.js', 'options.html', 'options.js']) await access(path.join(root, 'dist/firefox', f));
+  for (const f of ['background.js', 'content.js', 'activity.js', 'options.html', 'options.js']) await access(path.join(root, 'dist/firefox', f));
 });
 
 test('Apache-2.0 metadata and full license are included in both distributed archives', async () => {
